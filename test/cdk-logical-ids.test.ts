@@ -25,6 +25,9 @@ describe("CDK logical IDs", () => {
       shareLogTable: state.shareLogTable,
       caseAssetsBucket: state.caseAssetsBucket,
       agentRuntime,
+      knowledgeBaseId: "KBTEST1234",
+      knowledgeBaseArn: "arn:aws:bedrock:us-east-1:123456789012:knowledge-base/KBTEST1234",
+      knowledgeBaseDataSourceId: "DSTEST1234",
       targetChannelId: "C0123456789",
       ownerSlackUserId: "UOWNER0001"
     });

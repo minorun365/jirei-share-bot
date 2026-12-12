@@ -65,6 +65,9 @@ const ingress = new CaseShareBotIngressStack(app, "CaseShareBotIngressStack", {
   shareLogTable: state.shareLogTable,
   caseAssetsBucket: state.caseAssetsBucket,
   agentRuntime: agent.agentRuntime,
+  knowledgeBaseId: knowledge.knowledgeBaseId,
+  knowledgeBaseArn: knowledge.knowledgeBaseArn,
+  knowledgeBaseDataSourceId: knowledge.dataSourceId,
   targetChannelId,
   ownerSlackUserId
 });

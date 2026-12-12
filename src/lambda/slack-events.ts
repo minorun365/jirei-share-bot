@@ -1,5 +1,6 @@
 import { createHash, createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import type { APIGatewayProxyStructuredResultV2, APIGatewayProxyEventV2, SQSEvent, SQSRecord } from "aws-lambda";
+import { BedrockAgentClient, ListIngestionJobsCommand } from "@aws-sdk/client-bedrock-agent";
 import { BedrockAgentCoreClient, InvokeAgentRuntimeCommand, StopRuntimeSessionCommand } from "@aws-sdk/client-bedrock-agentcore";
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { InvokeCommand, LambdaClient } from "@aws-sdk/client-lambda";
@@ -9,14 +10,17 @@ import {
   DynamoDBDocumentClient,
   GetCommand,
   PutCommand,
+  ScanCommand,
   UpdateCommand
 } from "@aws-sdk/lib-dynamodb";
 import { GetParameterCommand, SSMClient } from "@aws-sdk/client-ssm";
 import { formatJstDate, noPostReason, toJstDate, type NoPostReason } from "../domain/jp-holidays.js";
 import { isTransientErrorName, withBackoff, type BackoffOptions } from "../domain/retry.js";
+import { decideKnowledgeBaseSync, hasDueGraphic, type CaseGateItem, type IngestionJobSummary } from "../domain/scheduled-gate.js";
 
 const ssm = new SSMClient({});
 const agentCore = new BedrockAgentCoreClient({});
+const bedrockAgent = new BedrockAgentClient({});
 const lambda = new LambdaClient({});
 const s3 = new S3Client({});
 const sqs = new SQSClient({});
@@ -109,6 +113,8 @@ type HandlerEvent =
 
 interface ScheduledInvocationResult {
   readonly ok: boolean;
+  // 仕事が無く AgentCore を起こさなかったときの理由（定期処理だけ）
+  readonly idle?: string;
   readonly shared?: boolean;
   readonly skipped?: NoPostReason;
   readonly caseId?: string;
@@ -728,6 +734,10 @@ async function handleDailyShare(
 }
 
 async function handleGraphicMaintenance(): Promise<ScheduledInvocationResult> {
+  const items = await scanCaseGateItems();
+  if (!hasDueGraphic(items, Math.floor(Date.now() / 1000))) {
+    return { ok: true, idle: "no_due_graphic", processedCount: 0 };
+  }
   const response = await invokeCaseAgent({ mode: "graphic_maintenance" });
   logAgentResponse("graphic_maintenance", response);
   return {
@@ -739,6 +749,12 @@ async function handleGraphicMaintenance(): Promise<ScheduledInvocationResult> {
 }
 
 async function handleKnowledgeBaseSync(): Promise<ScheduledInvocationResult> {
+  const [items, lastJob] = await Promise.all([scanCaseGateItems(), latestIngestionJob()]);
+  const decision = decideKnowledgeBaseSync(items, lastJob, Date.now());
+  if (!decision.sync) {
+    return { ok: true, idle: decision.reason };
+  }
+  console.info(JSON.stringify({ event: "knowledge_base_sync_needed", reason: decision.reason }));
   const response = await invokeCaseAgent({ mode: "knowledge_base_sync" });
   logAgentResponse("knowledge_base_sync", response);
   return {
@@ -747,6 +763,40 @@ async function handleKnowledgeBaseSync(): Promise<ScheduledInvocationResult> {
     ...(typeof response.ingestion_job_id === "string" ? { ingestionJobId: response.ingestion_job_id } : {}),
     ...(typeof response.ingestion_status === "string" ? { ingestionStatus: response.ingestion_status } : {})
   };
+}
+
+// 定期処理の判定に要る項目だけを読む（本文は読まない）
+async function scanCaseGateItems(): Promise<CaseGateItem[]> {
+  const items: CaseGateItem[] = [];
+  let exclusiveStartKey: Record<string, unknown> | undefined;
+  do {
+    const page = await dynamodb.send(
+      new ScanCommand({
+        TableName: requiredEnv("CASES_TABLE_NAME"),
+        ProjectionExpression:
+          "case_id, #status, graphic_status, graphic_due_epoch, updated_at, graphic_requested_at, graphic_generated_at",
+        ExpressionAttributeNames: { "#status": "status" },
+        ExclusiveStartKey: exclusiveStartKey
+      })
+    );
+    items.push(...((page.Items ?? []) as CaseGateItem[]));
+    exclusiveStartKey = page.LastEvaluatedKey;
+  } while (exclusiveStartKey);
+  return items;
+}
+
+async function latestIngestionJob(): Promise<IngestionJobSummary | undefined> {
+  const response = await bedrockAgent.send(
+    new ListIngestionJobsCommand({
+      knowledgeBaseId: requiredEnv("KNOWLEDGE_BASE_ID"),
+      dataSourceId: requiredEnv("KNOWLEDGE_BASE_DATA_SOURCE_ID"),
+      sortBy: { attribute: "STARTED_AT", order: "DESCENDING" },
+      maxResults: 1
+    })
+  );
+  const job = response.ingestionJobSummaries?.[0];
+  if (!job) return undefined;
+  return { ...(job.status ? { status: job.status } : {}), ...(job.startedAt ? { startedAt: job.startedAt } : {}) };
 }
 
 async function buildAppMentionAgentRequest(event: SlackEventCallbackPayload["event"]): Promise<CaseAgentRequest> {

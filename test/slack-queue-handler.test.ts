@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   agentSend: vi.fn(),
+  bedrockAgentSend: vi.fn(),
   dynamodbSend: vi.fn(),
   sqsSend: vi.fn(),
   ssmSend: vi.fn()
@@ -15,6 +16,17 @@ vi.mock("@aws-sdk/client-bedrock-agentcore", () => ({
     }
   },
   InvokeAgentRuntimeCommand: class {
+    public constructor(public readonly input: Record<string, unknown>) {}
+  }
+}));
+
+vi.mock("@aws-sdk/client-bedrock-agent", () => ({
+  BedrockAgentClient: class {
+    public send(command: unknown): unknown {
+      return mocks.bedrockAgentSend(command);
+    }
+  },
+  ListIngestionJobsCommand: class {
     public constructor(public readonly input: Record<string, unknown>) {}
   }
 }));
@@ -60,6 +72,9 @@ describe("Slack queue handler", () => {
     vi.clearAllMocks();
     Object.assign(process.env, {
       AGENT_RUNTIME_ARN: "arn:aws:bedrock-agentcore:us-east-1:123456789012:runtime/test",
+      CASES_TABLE_NAME: "cases",
+      KNOWLEDGE_BASE_ID: "KBTEST1234",
+      KNOWLEDGE_BASE_DATA_SOURCE_ID: "DSTEST1234",
       EVENT_DEDUPE_TABLE_NAME: "event-dedupe",
       SLACK_BOT_TOKEN_PARAMETER_NAME: "/test/slack/bot-token",
       SLACK_EVENT_QUEUE_URL: "https://sqs.us-east-1.amazonaws.com/123456789012/slack-events.fifo",
@@ -162,12 +177,47 @@ describe("Slack queue handler", () => {
   });
 
   it("keeps scheduled maintenance invocations off the Slack event queue", async () => {
+    mocks.dynamodbSend.mockImplementation(async (command: { readonly constructor: { readonly name: string } }) =>
+      command.constructor.name === "ScanCommand"
+        ? { Items: [{ case_id: "c1", graphic_status: "pending", graphic_due_epoch: Math.floor(Date.now() / 1000) - 60 }] }
+        : {}
+    );
     const result = await handler({ mode: "graphic_maintenance" });
 
     expect(result).toMatchObject({ ok: true });
     expect(mocks.agentSend).toHaveBeenCalledTimes(1);
     expect(mocks.sqsSend).not.toHaveBeenCalled();
     expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("does not wake the agent when no graphic is due", async () => {
+    mocks.dynamodbSend.mockImplementation(async (command: { readonly constructor: { readonly name: string } }) =>
+      command.constructor.name === "ScanCommand" ? { Items: [{ case_id: "c1", graphic_status: "ready" }] } : {}
+    );
+    const result = await handler({ mode: "graphic_maintenance" });
+
+    expect(result).toMatchObject({ ok: true, idle: "no_due_graphic" });
+    expect(mocks.agentSend).not.toHaveBeenCalled();
+  });
+
+  it("syncs the knowledge base only when cases changed after the last ingestion", async () => {
+    const startedAt = new Date(Date.now() - 30 * 60_000);
+    mocks.bedrockAgentSend.mockResolvedValue({ ingestionJobSummaries: [{ status: "COMPLETE", startedAt }] });
+    mocks.dynamodbSend.mockImplementation(async (command: { readonly constructor: { readonly name: string } }) =>
+      command.constructor.name === "ScanCommand"
+        ? { Items: [{ case_id: "c1", updated_at: new Date(Date.now() - 60 * 60_000).toISOString() }] }
+        : {}
+    );
+    expect(await handler({ mode: "knowledge_base_sync" })).toMatchObject({ ok: true, idle: "no_changes" });
+    expect(mocks.agentSend).not.toHaveBeenCalled();
+
+    mocks.dynamodbSend.mockImplementation(async (command: { readonly constructor: { readonly name: string } }) =>
+      command.constructor.name === "ScanCommand"
+        ? { Items: [{ case_id: "c1", updated_at: new Date(Date.now() - 5 * 60_000).toISOString() }] }
+        : {}
+    );
+    await handler({ mode: "knowledge_base_sync" });
+    expect(mocks.agentSend).toHaveBeenCalledTimes(1);
   });
 
   it("skips the weekday daily share on a Japanese national holiday", async () => {

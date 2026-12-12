@@ -23,6 +23,9 @@ export interface CaseShareBotIngressStackProps extends StackProps {
   readonly shareLogTable: Table;
   readonly caseAssetsBucket: Bucket;
   readonly agentRuntime: IBedrockAgentRuntime;
+  readonly knowledgeBaseId: string;
+  readonly knowledgeBaseArn: string;
+  readonly knowledgeBaseDataSourceId: string;
   readonly targetChannelId: string;
   readonly ownerSlackUserId: string;
 }
@@ -77,6 +80,8 @@ export class CaseShareBotIngressStack extends Stack {
         SLACK_BOT_TOKEN_PARAMETER_NAME,
         SLACK_EVENT_QUEUE_URL: eventQueue.queueUrl,
         AGENT_RUNTIME_ARN: props.agentRuntime.agentRuntimeArn,
+        KNOWLEDGE_BASE_ID: props.knowledgeBaseId,
+        KNOWLEDGE_BASE_DATA_SOURCE_ID: props.knowledgeBaseDataSourceId,
         TARGET_CHANNEL_ID: props.targetChannelId,
         OWNER_SLACK_USER_ID: props.ownerSlackUserId
       },
@@ -126,6 +131,14 @@ export class CaseShareBotIngressStack extends Stack {
           props.agentRuntime.agentRuntimeArn,
           `${props.agentRuntime.agentRuntimeArn}/*`
         ]
+      })
+    );
+    // 定期の Knowledge Base 同期は、前回の取り込みより後に事例が変わったときだけ AgentCore を起こす。
+    // その判定に最新の取り込みジョブを読む
+    handler.addToRolePolicy(
+      new PolicyStatement({
+        actions: ["bedrock:ListIngestionJobs"],
+        resources: [props.knowledgeBaseArn]
       })
     );
     eventQueue.grantSendMessages(handler);
