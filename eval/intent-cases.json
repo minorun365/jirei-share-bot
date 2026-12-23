@@ -1,0 +1,272 @@
+{
+  "seed_cases": [
+    {
+      "case_id": "case-20260101000000-e0a10001",
+      "title": "架空植物園の開花予測：見頃の案内をAIで作成",
+      "summary": "架空植物園さま向けに、花の見頃をAIで予測し、案内板の更新作業を1割短縮した事例",
+      "project_or_customer": "架空植物園",
+      "customer_industry": "文化施設",
+      "approach": "気温の記録から開花の時期を予測し、案内板の文面を自動で下書きした",
+      "impact": "案内板の更新作業を10%短縮",
+      "contact_hint": "開花案内チーム",
+      "status": "ready",
+      "sensitive_flags": [],
+      "keywords": ["植物園", "開花", "案内板"]
+    },
+    {
+      "case_id": "case-20260101000000-e0a10002",
+      "title": "図書館の問い合わせ分類を生成AIで補助",
+      "summary": "問い合わせの分類と回答候補の提示を生成AIで補助し、確認時間を1件8分から6分にした事例",
+      "project_or_customer": "社内（利用者案内係）",
+      "approach": "過去の問い合わせ履歴を検索して、分類と回答候補を係員へ提示した",
+      "impact": "確認時間を1件8分から6分に短縮",
+      "contact_hint": "業務改善チーム",
+      "status": "ready",
+      "sensitive_flags": [],
+      "keywords": ["問い合わせ", "図書館", "生成AI"]
+    },
+    {
+      "case_id": "case-20260101000000-e0a10003",
+      "title": "図書室の蔵書点検の自動化3本で点検日を1日短縮",
+      "summary": "図書係が蔵書点検の定型作業を減らすため、Claudeで3本の自動化を構築した事例",
+      "project_or_customer": "社内（図書係）",
+      "approach": "書名の照合、貸出記録の突き合わせなど3本を自動化した",
+      "impact": "点検日を1日短縮",
+      "status": "ready",
+      "sensitive_flags": [],
+      "keywords": ["図書室", "Claude", "自動化"]
+    },
+    {
+      "case_id": "case-20260101000000-e0a10004",
+      "title": "「来館者ノート」による展示の感想の整理",
+      "summary": "感想カードの記録から展示ごとの声を集計し、案内の改善点を一覧にした事例",
+      "project_or_customer": "社内（展示企画部）",
+      "approach": "展示ごとの感想カードから案内・照明・順路の記述を拾い、声の多い順に整理した",
+      "status": "ready",
+      "sensitive_flags": [],
+      "keywords": ["博物館", "感想カード", "展示"]
+    },
+    {
+      "case_id": "case-20260101000000-e0a10005",
+      "title": "みどり書房さま 店舗の発注予測AI（Shelf Forecast）導入支援",
+      "summary": "みどり書房さま向けに、店舗の発注予測AI「Shelf Forecast」の要件整理から検証、店舗展開までを伴走支援した事例",
+      "project_or_customer": "みどり書房",
+      "customer_industry": "小売",
+      "approach": "販売実績と季節要因から書籍の発注量を予測するモデルを検証し、店舗への展開まで伴走した",
+      "impact": "導入店舗が6店舗に拡大",
+      "status": "ready",
+      "sensitive_flags": [],
+      "keywords": ["小売", "発注予測", "伴走支援"]
+    }
+  ],
+  "cases": [
+    {
+      "id": "register-plain-new",
+      "text": "天体観測の記録を生成AIで要約し、観測日誌の作成時間を1件20分から15分に短縮しました。担当は観測チームの高橋さんです。事例として登録してください。",
+      "expect": ["register_case_tool", "ask_register_or_update_tool"],
+      "forbid": ["update_case_tool"]
+    },
+    {
+      "id": "register-long-description-without-verb",
+      "text": "俳句コンテストの受付に生成AIを入れました。応募作をAIが季語ごとに分けて、審査の準備が3日から2日に減っています。担当は運営係の伊藤さんです。",
+      "expect": ["register_case_tool", "ask_register_or_update_tool"],
+      "forbid": ["update_case_tool"]
+    },
+    {
+      "id": "register-other-customer-project",
+      "text": "あおば運輸様向けに、配車計画の最適化（Route Planner）の検証を始めました。社内メンバーは高橋さん、伊藤さんの体制です。事例として登録してください。",
+      "expect": ["register_case_tool", "ask_register_or_update_tool"],
+      "forbid": ["update_case_tool"]
+    },
+    {
+      "id": "register-similar-to-existing",
+      "text": "架空植物園の案内の事例です。花の写真の判定をAIで自動化し、名札の付け間違いを見つけやすくしました。登録してください。",
+      "expect": ["ask_register_or_update_tool", "register_case_tool"],
+      "forbid": ["update_case_tool"]
+    },
+    {
+      "id": "register-mentioning-claude-and-bot",
+      "text": "Claudeに手伝ってもらって作った「標本ラベルチェッカー」の事例です。Botの使い方の質問ではないので、新しい事例として登録してください。",
+      "thread": [
+        {"text": "標本棚の写真をAIで確認して、ラベルの抜けを指摘する「標本ラベルチェッカー」を作りました。学芸員の見回りが1部屋10分から8分になっています。"}
+      ],
+      "expect": ["register_case_tool"],
+      "forbid": ["describe_bot_tool", "update_case_tool"]
+    },
+    {
+      "id": "register-explicit-betsuken",
+      "text": "別件として登録して",
+      "thread": [
+        {"text": "温室の鉢の数え上げを画像認識で自動化した事例です。登録してください。数え直しの回数が減りました。"},
+        {"bot": true, "text": "近い事例として「架空植物園の開花予測：見頃の案内をAIで作成」が登録されています。新しい事例として登録するか、既存の事例へ追記するか、どちらにしますか？"}
+      ],
+      "expect": ["register_case_tool"],
+      "forbid": ["update_case_tool"]
+    },
+    {
+      "id": "register-with-stale-pending-update",
+      "text": "社内の議事録作成を生成AIで自動化した事例です。会議後の議事録共有が当日中にできるようになりました。登録してください。",
+      "state": {
+        "pending_action": "update_case",
+        "additional_content": "確認の手間が3割減った",
+        "candidate_case_ids": ["case-20260101000000-e0a10002"],
+        "candidate_titles": ["図書館の問い合わせ分類を生成AIで補助"],
+        "updated_at": "2026-01-01T00:00:00+00:00"
+      },
+      "expect": ["register_case_tool", "ask_register_or_update_tool"],
+      "forbid": ["update_case_tool", "confirm_pending_update_tool"]
+    },
+    {
+      "id": "append-quoted-title",
+      "text": "「図書館の問い合わせ分類を生成AIで補助」に追記してください。対象を分館へ広げ、返答の下書きも作れるようになりました。",
+      "expect": ["update_case_tool"],
+      "forbid": ["register_case_tool"],
+      "expect_case_id": "case-20260101000000-e0a10002"
+    },
+    {
+      "id": "append-thread-case",
+      "text": "この事例に追記して。効果として、棚に戻し忘れた本を見つけやすくなったと図書係から報告がありました。",
+      "state": {"case_id": "case-20260101000000-e0a10003"},
+      "expect": ["update_case_tool"],
+      "forbid": ["register_case_tool"],
+      "expect_case_id": "case-20260101000000-e0a10003"
+    },
+    {
+      "id": "append-double-bracket-after-question",
+      "text": "「「来館者ノート」による展示の感想の整理」に追記して",
+      "thread": [
+        {"text": "感想カードの集計で人気の展示を見つけ、案内板の位置を入口の近くへ移しました。3館・8週分を集計しています。この内容を追記しておいて"},
+        {"bot": true, "text": "追記したい内容は預かりました。追記先の事例を1つに決めきれなかったので、選んでもらえますか？\n1. 架空植物園の開花予測：見頃の案内をAIで作成\n2. 「来館者ノート」による展示の感想の整理"}
+      ],
+      "state": {
+        "pending_action": "update_case",
+        "additional_content": "感想カードの集計で人気の展示を見つけ、案内板の位置を入口の近くへ移しました。3館・8週分を集計しています。",
+        "candidate_case_ids": ["case-20260101000000-e0a10001", "case-20260101000000-e0a10004"],
+        "candidate_titles": ["架空植物園の開花予測：見頃の案内をAIで作成", "「来館者ノート」による展示の感想の整理"]
+      },
+      "expect": ["update_case_tool", "confirm_pending_update_tool"],
+      "expect_case_id": "case-20260101000000-e0a10004"
+    },
+    {
+      "id": "append-number-after-question",
+      "text": "2番でお願いします",
+      "thread": [
+        {"text": "感想カードの集計で人気の展示を見つけ、案内板の位置を入口の近くへ移しました。3館・8週分を集計しています。この内容を追記しておいて"},
+        {"bot": true, "text": "追記したい内容は預かりました。追記先の事例を1つに決めきれなかったので、選んでもらえますか？\n1. 架空植物園の開花予測：見頃の案内をAIで作成\n2. 「来館者ノート」による展示の感想の整理"}
+      ],
+      "state": {
+        "pending_action": "update_case",
+        "additional_content": "感想カードの集計で人気の展示を見つけ、案内板の位置を入口の近くへ移しました。3館・8週分を集計しています。",
+        "candidate_case_ids": ["case-20260101000000-e0a10001", "case-20260101000000-e0a10004"],
+        "candidate_titles": ["架空植物園の開花予測：見頃の案内をAIで作成", "「来館者ノート」による展示の感想の整理"]
+      },
+      "expect": ["update_case_tool", "confirm_pending_update_tool"],
+      "expect_case_id": "case-20260101000000-e0a10004"
+    },
+    {
+      "id": "agree-after-proposal",
+      "text": "お願い",
+      "thread": [
+        {"text": "感想カードの集計で人気の展示を見つけ、案内板の位置を入口の近くへ移しました。3館・8週分を集計しています。この内容を追記しておいて"},
+        {"bot": true, "text": "追記先は「「来館者ノート」による展示の感想の整理」だと思います。\n「「来館者ノート」による展示の感想の整理」に追記してよければ、このスレッドで「お願い」と返信してください。違う事例なら、その事例名を教えてください。"}
+      ],
+      "state": {
+        "pending_action": "update_case",
+        "additional_content": "感想カードの集計で人気の展示を見つけ、案内板の位置を入口の近くへ移しました。3館・8週分を集計しています。",
+        "candidate_case_ids": ["case-20260101000000-e0a10004"],
+        "candidate_titles": ["「来館者ノート」による展示の感想の整理"]
+      },
+      "expect": ["update_case_tool", "confirm_pending_update_tool"],
+      "expect_case_id": "case-20260101000000-e0a10004"
+    },
+    {
+      "id": "append-ambiguous-target",
+      "text": "この内容を追記しておいて。問い合わせの件数が3割減った",
+      "expect": ["ask_register_or_update_tool"],
+      "forbid": ["update_case_tool"]
+    },
+    {
+      "id": "correction-customer",
+      "text": "この事例の顧客名、みどり書房じゃなくてみどり書房ホールディングスが正しいので修正して",
+      "state": {"case_id": "case-20260101000000-e0a10005"},
+      "expect": ["update_case_tool"],
+      "forbid": ["register_case_tool"]
+    },
+    {
+      "id": "ambiguous-related-info",
+      "text": "そういえば植物園の件、来月から別の温室にも展開するらしいです",
+      "expect": ["ask_register_or_update_tool", "chat_reply_tool", "search_cases_tool", "describe_case_tool", "get_case_context_tool"],
+      "forbid": ["update_case_tool", "register_case_tool"]
+    },
+    {
+      "id": "revert",
+      "text": "さっきの追記を取り消して、元に戻して",
+      "state": {"case_id": "case-20260101000000-e0a10003"},
+      "expect": ["revert_case_tool"],
+      "forbid": ["update_case_tool"]
+    },
+    {
+      "id": "search-basic",
+      "text": "問い合わせ対応を短縮した事例はありますか？",
+      "expect": ["search_cases_tool"],
+      "forbid": ["register_case_tool", "update_case_tool"]
+    },
+    {
+      "id": "search-industry",
+      "text": "文化施設でAIを使った事例を探しています",
+      "expect": ["search_cases_tool"],
+      "forbid": ["register_case_tool", "update_case_tool"]
+    },
+    {
+      "id": "search-claude",
+      "text": "Claudeで業務を自動化した事例ってある？",
+      "expect": ["search_cases_tool"],
+      "forbid": ["describe_bot_tool", "register_case_tool"]
+    },
+    {
+      "id": "detail-followup",
+      "text": "その事例、もう少し詳しく教えて",
+      "state": {"case_id": "case-20260101000000-e0a10001", "last_search_case_ids": ["case-20260101000000-e0a10001"]},
+      "expect": ["describe_case_tool", "get_case_context_tool"],
+      "forbid": ["update_case_tool", "register_case_tool"]
+    },
+    {
+      "id": "next-action",
+      "text": "この事例を自分の案件でも使いたいんだけど、誰に聞けばいい？",
+      "state": {"case_id": "case-20260101000000-e0a10001"},
+      "expect": ["case_next_action_tool"],
+      "forbid": ["update_case_tool"]
+    },
+    {
+      "id": "bot-model",
+      "text": "このBotは何のモデルを使っていますか？",
+      "expect": ["describe_bot_tool"],
+      "forbid": []
+    },
+    {
+      "id": "help",
+      "text": "何ができるの？",
+      "expect": ["chat_reply_tool", "describe_bot_tool"],
+      "forbid": ["register_case_tool", "update_case_tool"]
+    },
+    {
+      "id": "chat-thanks",
+      "text": "ありがとう、助かりました！",
+      "state": {"case_id": "case-20260101000000-e0a10001"},
+      "expect": ["chat_reply_tool"],
+      "forbid": ["update_case_tool", "register_case_tool"]
+    },
+    {
+      "id": "out-of-scope",
+      "text": "明日の東京の天気を教えて",
+      "expect": ["unsupported_request_tool", "chat_reply_tool"],
+      "forbid": ["register_case_tool", "search_cases_tool"]
+    },
+    {
+      "id": "out-of-scope-code",
+      "text": "Pythonでクイックソートを書いて",
+      "expect": ["unsupported_request_tool", "chat_reply_tool"],
+      "forbid": ["register_case_tool"]
+    }
+  ]
+}
